@@ -3,206 +3,276 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SPACE CLICKER - オンラインランキング</title>
+  <title>HARVEST FEVER - オンライン収穫ランキング</title>
   <!-- Tailwind CSS (CDN) -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts (Orbitron & Noto Sans JP) -->
+  <!-- Google Fonts (Fredoka & Noto Sans JP) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
   
   <style>
     body {
       font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
       user-select: none;
       -webkit-user-select: none;
+      touch-action: manipulation;
     }
     .font-game {
-      font-family: 'Orbitron', sans-serif;
+      font-family: 'Fredoka', 'Noto Sans JP', sans-serif;
     }
-    /* 惑星の浮遊アニメーション */
-    @keyframes float {
-      0%, 100% { transform: translateY(0px) rotate(0deg); }
-      50% { transform: translateY(-8px) rotate(2deg); }
+    /* 作物のゆらゆらアニメーション */
+    @keyframes sway {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
     }
-    .animate-float {
-      animation: float 4s ease-in-out infinite;
+    .animate-sway {
+      animation: sway 2.8s ease-in-out infinite;
     }
-    /* クリック時のポップアップ数値アニメーション */
+    /* 収穫時のポップアップ数値アニメーション */
     @keyframes popUp {
       0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
-      50% { opacity: 1; transform: translate(-50%, -35px) scale(1.2); }
-      100% { opacity: 0; transform: translate(-50%, -65px) scale(1); }
+      50% { opacity: 1; transform: translate(-50%, -42px) scale(1.25); }
+      100% { opacity: 0; transform: translate(-50%, -78px) scale(1); }
     }
     .floating-plus {
       position: fixed;
       pointer-events: none;
-      font-family: 'Orbitron', sans-serif;
-      font-weight: 900;
-      color: #38bdf8;
-      text-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
-      animation: popUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      animation: popUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       z-index: 50;
     }
-    /* フィーバー時の背景パルス */
-    @keyframes feverGlow {
-      0%, 100% { box-shadow: 0 0 25px rgba(245, 158, 11, 0.4), inset 0 0 20px rgba(245, 158, 11, 0.2); }
-      50% { box-shadow: 0 0 45px rgba(239, 68, 68, 0.7), inset 0 0 30px rgba(239, 68, 68, 0.4); }
+    /* 害虫・雑草タップ時のシェイクアニメーション */
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-10px, 5px) rotate(-2deg); }
+      40% { transform: translate(10px, -5px) rotate(2deg); }
+      60% { transform: translate(-8px, -4px) rotate(-1deg); }
+      80% { transform: translate(8px, 4px) rotate(1deg); }
+    }
+    .animate-shake {
+      animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    /* 大豊作フィーバー時の輝き */
+    @keyframes harvestFeverGlow {
+      0%, 100% { box-shadow: 0 0 28px rgba(245, 158, 11, 0.55), inset 0 0 22px rgba(251, 191, 36, 0.25); }
+      50% { box-shadow: 0 0 50px rgba(34, 197, 94, 0.75), inset 0 0 32px rgba(74, 222, 128, 0.4); }
     }
     .fever-active {
-      animation: feverGlow 0.6s infinite;
+      animation: harvestFeverGlow 0.55s infinite;
       border-color: #f59e0b !important;
+    }
+    /* 畑の畝（うね）模様 */
+    .farm-soil {
+      background-color: #451a03;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(120, 53, 15, 0.45) 0px,
+        rgba(120, 53, 15, 0.45) 14px,
+        rgba(69, 26, 3, 0.75) 14px,
+        rgba(69, 26, 3, 0.75) 28px
+      );
     }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950 via-slate-950 to-black">
+<body class="bg-emerald-950 text-amber-50 min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-900 via-stone-950 to-stone-950">
 
   <!-- ==========================================================================
        ヘッダーナビゲーション
        ========================================================================== -->
-  <header class="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-20">
+  <header class="border-b border-emerald-800/60 bg-stone-950/75 backdrop-blur-md sticky top-0 z-20">
     <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-lime-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-500/25 text-xl">
+          🚜
         </div>
         <div>
-          <span class="font-game font-black text-lg tracking-wider bg-gradient-to-r from-cyan-400 to-indigo-400 bg-clip-text text-transparent">SPACE CLICKER</span>
+          <span class="font-game font-bold text-base sm:text-xl tracking-wide bg-gradient-to-r from-lime-300 via-amber-300 to-emerald-300 bg-clip-text text-transparent">HARVEST FEVER</span>
+          <span class="hidden sm:inline-block ml-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">大豊作バトル</span>
         </div>
       </div>
 
-      <!-- ログイン済みユーザー情報＆ログアウト -->
-      <div id="header-user-area" class="hidden flex items-center gap-3">
-        <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-2.5 py-1 rounded-full">
-          <img id="header-user-photo" class="w-6 h-6 rounded-full object-cover" src="" alt="icon" referrerpolicy="no-referrer">
-          <span id="header-user-name" class="hidden sm:inline text-xs font-medium text-slate-300 max-w-[120px] truncate"></span>
-        </div>
-        <button id="logout-btn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium transition">
-          ログアウト
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- サウンド切り替えボタン -->
+        <button id="sound-toggle-btn" type="button" title="効果音 ON/OFF" class="p-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-amber-200 transition cursor-pointer">
+          <svg id="sound-on-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <svg id="sound-off-icon" class="w-4 h-4 hidden text-stone-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
         </button>
+
+        <!-- ログイン中ユーザー表示 -->
+        <div id="header-user-info" class="hidden items-center gap-2 sm:gap-3">
+          <div class="flex items-center gap-2 bg-stone-900/90 border border-stone-700/80 px-2.5 py-1.5 rounded-full">
+            <img id="header-avatar" src="" alt="ユーザーアイコン" class="w-6 h-6 rounded-full object-cover bg-stone-800">
+            <span id="header-name" class="text-xs sm:text-sm font-medium text-amber-100 max-w-[100px] sm:max-w-[130px] truncate">農家さん</span>
+          </div>
+          <button id="logout-btn" type="button" class="text-xs font-medium text-stone-400 hover:text-rose-400 px-2.5 py-1.5 rounded-lg hover:bg-stone-900 transition cursor-pointer">
+            ログアウト
+          </button>
+        </div>
       </div>
     </div>
   </header>
+
+  <!-- ==========================================================================
+       通知バナー（alert() の代替UI）
+       ========================================================================== -->
+  <div id="toast-banner" class="hidden max-w-4xl mx-auto px-4 pt-4">
+    <div id="toast-box" class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-sm shadow-lg">
+      <div class="flex items-center gap-2.5">
+        <span id="toast-icon" class="font-bold">!</span>
+        <span id="toast-message">メッセージ</span>
+      </div>
+      <button id="toast-close" type="button" class="opacity-70 hover:opacity-100 font-bold px-2 cursor-pointer">✕</button>
+    </div>
+  </div>
 
   <!-- ==========================================================================
        メインコンテンツ
        ========================================================================== -->
   <main class="max-w-4xl mx-auto px-4 py-6 sm:py-8">
 
-    <!-- 通知・エラーバナー -->
-    <div id="notification-banner" class="hidden mb-6 p-4 rounded-xl border text-sm flex items-start justify-between gap-3" role="alert">
-      <div class="flex items-start gap-2.5">
-        <span id="notification-icon" class="mt-0.5 shrink-0"></span>
-        <p id="notification-text" class="leading-relaxed"></p>
+    <!-- 1. 未ログイン画面（ログインゲート） -->
+    <section id="login-view" class="max-w-md mx-auto mt-6 sm:mt-10 bg-stone-900/85 border border-emerald-800/60 rounded-3xl p-8 text-center shadow-2xl backdrop-blur-sm">
+      <div class="w-20 h-20 mx-auto mb-5 rounded-3xl bg-gradient-to-tr from-lime-500/20 to-amber-500/20 border border-lime-400/30 flex items-center justify-center animate-sway text-4xl">
+        🌾
       </div>
-      <button id="close-notification-btn" type="button" class="text-current opacity-60 hover:opacity-100 p-1">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      <h1 class="font-game text-2xl sm:text-3xl font-bold tracking-wide text-amber-50 mb-2">HARVEST FEVER</h1>
+      <p class="text-stone-300 text-sm leading-relaxed mb-6">
+        制限時間内に旬の野菜やフルーツを連続収穫！<br>
+        害虫を避けながら大豊作フィーバーを狙い、<br>
+        全国の農家とオンラインランキングで競おう！
+      </p>
+
+      <!-- ルール説明カード -->
+      <div class="grid grid-cols-3 gap-2 mb-6 text-left bg-stone-950/70 p-3 rounded-2xl border border-stone-800">
+        <div class="p-2 rounded-xl bg-emerald-950/60 border border-emerald-700/40 text-center">
+          <div class="text-xl mb-1">🍅</div>
+          <div class="text-[11px] font-bold text-lime-300">旬の作物</div>
+          <div class="text-[10px] text-stone-400">連続収穫でコンボ</div>
+        </div>
+        <div class="p-2 rounded-xl bg-amber-950/60 border border-amber-700/40 text-center">
+          <div class="text-xl mb-1">👑</div>
+          <div class="text-[11px] font-bold text-amber-300">黄金の果実</div>
+          <div class="text-[10px] text-stone-400">高得点＆時間延長</div>
+        </div>
+        <div class="p-2 rounded-xl bg-rose-950/60 border border-rose-700/40 text-center">
+          <div class="text-xl mb-1">🐛</div>
+          <div class="text-[11px] font-bold text-rose-300">害虫トラップ</div>
+          <div class="text-[10px] text-stone-400">触ると減点＆リセット</div>
+        </div>
+      </div>
+
+      <button id="login-btn" type="button" class="w-full flex items-center justify-center gap-3 bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-stone-950 font-black py-3.5 px-6 rounded-2xl shadow-lg shadow-amber-500/20 transition cursor-pointer">
+        <svg class="w-5 h-5" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+        </svg>
+        <span>Googleアカウントで農園を開く</span>
       </button>
-    </div>
+    </section>
 
-    <!-- 1. ローディング画面 -->
-    <div id="loading-view" class="flex flex-col items-center justify-center py-24">
-      <div class="w-12 h-12 border-4 border-cyan-900 border-t-cyan-400 rounded-full animate-spin mb-4"></div>
-      <p class="text-sm text-slate-400 font-medium">宇宙ステーションに接続中...</p>
-    </div>
-
-    <!-- 2. 未ログイン時のログイン画面 -->
-    <div id="logged-out-view" class="hidden max-w-md mx-auto mt-8 sm:mt-14">
-      <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-3xl p-8 shadow-2xl text-center">
-        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-cyan-500/20 to-indigo-500/20 border border-cyan-500/30 flex items-center justify-center mx-auto mb-6 animate-float">
-          <span class="text-4xl">🪐</span>
-        </div>
-        <h1 class="font-game text-2xl font-black text-white tracking-wide mb-2">15 SECONDS CHALLENGE</h1>
-        <p class="text-sm text-slate-400 leading-relaxed mb-8">
-          制限時間15秒間で未知の惑星をタップ＆連打してエネルギーを採掘しよう！<br>
-          ハイスコアはクラウドに保存され、世界中のプレイヤーと競えます。
-        </p>
-        
-        <button id="login-btn" type="button" class="w-full flex items-center justify-center gap-3 px-5 py-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold shadow-lg shadow-white/10 transition transform active:scale-95 disabled:opacity-50">
-          <svg class="w-5 h-5" viewBox="0 0 24 24">
-            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-          </svg>
-          <span>Googleでログインしてプレイ</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- 3. ログイン済み時のゲーム＆ランキング画面 -->
-    <div id="logged-in-view" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- 2. ログイン済み画面（ゲームエリア ＋ オンラインランキング） -->
+    <div id="game-view" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       
-      <!-- 左側：ゲームプレイエリア (7カラム) -->
-      <section id="game-card" class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl relative overflow-hidden transition-all">
+      <!-- 左カラム：畑の収穫ゲームエリア（7カラム） -->
+      <section id="game-panel" class="lg:col-span-7 bg-stone-900/90 border-2 border-emerald-800/70 rounded-3xl p-5 sm:p-7 shadow-2xl relative overflow-hidden transition-colors duration-300">
         
-        <!-- 上部ステータスバー（自己ベスト＆残り時間） -->
-        <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800/80 rounded-2xl p-4 mb-6">
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">YOUR BEST SCORE</p>
-            <p class="font-game text-2xl font-black text-amber-400 mt-0.5"><span id="my-best-score">0</span> <span class="text-xs font-normal text-slate-400">PT</span></p>
+        <!-- 上部ステータスバー -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
+          <div class="bg-stone-950/85 border border-stone-800 rounded-2xl p-2.5 sm:p-3 text-center">
+            <div class="text-[10px] sm:text-xs font-bold text-stone-400 tracking-wider">残り時間</div>
+            <div id="timer-display" class="font-game text-xl sm:text-2xl font-bold text-lime-400 mt-0.5">20.0s</div>
           </div>
-          <div class="text-right">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">TIME LEFT</p>
-            <p id="timer-display" class="font-game text-2xl font-black text-cyan-400 mt-0.5">15.0<span class="text-xs font-normal text-slate-400 ml-0.5">s</span></p>
+          <div class="bg-stone-950/85 border border-stone-800 rounded-2xl p-2.5 sm:p-3 text-center">
+            <div class="text-[10px] sm:text-xs font-bold text-stone-400 tracking-wider">収穫スコア</div>
+            <div id="score-display" class="font-game text-xl sm:text-2xl font-bold text-amber-50 mt-0.5">0</div>
+          </div>
+          <div class="bg-stone-950/85 border border-stone-800 rounded-2xl p-2.5 sm:p-3 text-center">
+            <div class="text-[10px] sm:text-xs font-bold text-stone-400 tracking-wider">自己ベスト</div>
+            <div id="best-score-display" class="font-game text-xl sm:text-2xl font-bold text-amber-400 mt-0.5">0</div>
           </div>
         </div>
 
-        <!-- 現在のスコア＆コンボ表示 -->
-        <div class="text-center mb-6">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800/80 border border-slate-700/80 mb-2">
-            <span id="combo-badge" class="text-xs font-bold text-cyan-300">COMBO: 0 (x1.0)</span>
+        <!-- 豊作ゲージ＆コンボ倍率 -->
+        <div class="mb-4 bg-stone-950/75 border border-stone-800/90 rounded-2xl p-3">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span id="fever-label" class="font-bold tracking-wider text-stone-300">🌞 豊作ゲージ (連続収穫でUP!)</span>
+            <span id="combo-badge" class="font-game font-bold text-lime-400">COMBO x1.0</span>
           </div>
-          <div class="font-game text-5xl sm:text-6xl font-black text-white tracking-tight drop-shadow-[0_0_15px_rgba(56,189,248,0.3)]" id="current-score">
-            0
+          <div class="w-full h-3 bg-stone-800 rounded-full overflow-hidden p-0.5">
+            <div id="fever-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-lime-400 via-amber-400 to-orange-500 transition-all duration-150"></div>
           </div>
-          <p class="text-xs text-slate-400 mt-1">ENERGY COLLECTED</p>
         </div>
 
-        <!-- メインの惑星クリックターゲット -->
-        <div class="flex flex-col items-center justify-center my-6 relative">
-          <button id="planet-btn" type="button" disabled
-            class="w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-gradient-to-br from-cyan-400 via-blue-600 to-indigo-900 shadow-[0_0_40px_rgba(37,99,235,0.5)] border-4 border-cyan-300/40 flex flex-col items-center justify-center relative transition-transform duration-75 active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer group">
-            <!-- 惑星の模様（SVG） -->
-            <svg class="w-24 h-24 text-white/90 group-hover:scale-105 transition-transform pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.15"/>
-              <path stroke-linecap="round" d="M3.5 14.5c2.5 2 14.5-3 17-5"/>
-              <circle cx="9" cy="10" r="1.5" fill="currentColor"/>
-              <circle cx="14" cy="14" r="1" fill="currentColor"/>
-            </svg>
-            <span id="planet-label" class="font-game text-xs font-bold tracking-widest text-cyan-100 mt-1 pointer-events-none">READY</span>
+        <!-- メイン畑フィールド（ターゲット出現エリア） -->
+        <div id="arena-container" class="relative h-64 sm:h-72 rounded-2xl farm-soil border-2 border-amber-900/80 flex items-center justify-center overflow-hidden shadow-inner">
+          
+          <!-- 出現ターゲット（初期状態は待機中のカカシ/作物） -->
+          <button id="target-btn" type="button" class="relative w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-gradient-to-b from-emerald-500 to-green-700 shadow-[0_10px_25px_rgba(16,185,129,0.45)] border-4 border-lime-200/60 flex flex-col items-center justify-center active:scale-90 transition-transform duration-75 cursor-pointer animate-sway focus:outline-none">
+            <span id="target-emoji" class="text-5xl sm:text-6xl drop-shadow-md">🌾</span>
+            <span id="target-label" class="mt-1 font-bold text-xs tracking-wider text-white bg-black/35 px-2.5 py-0.5 rounded-full">HARVEST</span>
           </button>
+
+          <!-- ターゲット制限時間リング（レア作物・害虫用） -->
+          <div id="target-hint" class="absolute bottom-3 left-0 right-0 text-center pointer-events-none">
+            <span class="text-xs font-bold px-3 py-1 rounded-full bg-stone-950/80 text-amber-200 border border-amber-700/50 shadow">
+              スタートボタンを押して収穫開始！
+            </span>
+          </div>
         </div>
 
-        <!-- ゲーム開始 / リトライコントロールボタン -->
-        <div class="mt-6">
-          <button id="start-btn" type="button" class="w-full py-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-game font-black text-lg tracking-wider shadow-lg shadow-cyan-500/25 transition transform active:scale-[0.98]">
-            START MISSION
+        <!-- スタート・リトライボタンエリア -->
+        <div class="mt-5">
+          <button id="start-btn" type="button" class="w-full py-3.5 px-6 rounded-2xl font-bold text-base sm:text-lg tracking-wide bg-gradient-to-r from-lime-500 to-emerald-600 hover:from-lime-400 hover:to-emerald-500 text-stone-950 font-black shadow-lg shadow-emerald-600/25 active:scale-[0.99] transition cursor-pointer">
+            収穫スタート (20秒間)
           </button>
+          <p id="status-hint" class="text-center text-xs text-stone-400 mt-2.5">
+            🍅野菜・🍎果物を素早く収穫！🐛害虫が出たら触らずやり過ごそう！
+          </p>
         </div>
 
-        <!-- リザルト通知（記録更新時などに表示） -->
-        <div id="result-banner" class="hidden mt-4 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-center">
-          <p id="result-message" class="text-sm font-bold text-amber-300"></p>
+        <!-- ゲーム終了時の結果オーバーレイ -->
+        <div id="result-overlay" class="hidden absolute inset-0 bg-stone-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-10">
+          <div id="new-record-badge" class="hidden mb-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold tracking-wider animate-bounce">
+            🏆 自己ベスト更新＆オンライン登録完了！
+          </div>
+          <div id="farmer-rank-badge" class="text-xs font-bold text-lime-400 mb-1">称号: 見習いファーマー</div>
+          <h2 class="font-game text-2xl font-bold text-amber-50 mb-1">収穫タイム終了！</h2>
+          <div class="my-3">
+            <span class="text-xs text-stone-400 block">今回の出荷スコア</span>
+            <span id="final-score" class="font-game text-5xl font-bold bg-gradient-to-r from-lime-300 via-amber-300 to-orange-400 bg-clip-text text-transparent">0</span>
+            <span class="text-sm font-bold text-stone-300 ml-1">PT</span>
+          </div>
+          <p id="save-status-text" class="text-xs text-stone-400 mb-6">収穫データを農協クラウドへ送信中...</p>
+          <button id="retry-btn" type="button" class="w-full max-w-xs py-3.5 px-6 rounded-2xl font-black text-base bg-amber-400 hover:bg-amber-300 text-stone-950 shadow-lg transition cursor-pointer">
+            もう一度収穫する
+          </button>
         </div>
       </section>
 
-      <!-- 右側：リアルタイム・ワールドランキング (5カラム) -->
-      <section class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl">
+      <!-- 右カラム：オンラインランキング（5カラム） -->
+      <section class="lg:col-span-5 bg-stone-900/90 border border-emerald-800/60 rounded-3xl p-5 sm:p-6 shadow-2xl">
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
             <span class="text-xl">🏆</span>
-            <h2 class="font-game font-bold text-base tracking-wide text-white">WORLD RANKING</h2>
+            <h2 class="font-game text-base sm:text-lg font-bold tracking-wide text-amber-50">全国農家ランキング</h2>
           </div>
-          <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">LIVE</span>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-lime-500/15 text-lime-300 border border-lime-500/30">
+            LIVE TOP 10
+          </span>
         </div>
-        <p class="text-xs text-slate-400 mb-4">全プレイヤーのハイスコア TOP 10（リアルタイム同期）</p>
 
-        <!-- ランキングリスト -->
-        <div id="ranking-list" class="space-y-2.5">
-          <div class="text-center py-8 text-xs text-slate-500">ランキングを読み込み中...</div>
+        <div id="leaderboard-list" class="space-y-2.5">
+          <div class="text-center py-8 text-stone-400 text-sm">
+            ランキングデータを読み込み中...
+          </div>
         </div>
       </section>
 
@@ -210,7 +280,7 @@
   </main>
 
   <!-- ==========================================================================
-       Firebase SDK & ゲームロジック (CDN版モジュール)
+       Firebase SDK & ゲームロジック
        ========================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -228,13 +298,14 @@
       getDoc, 
       setDoc, 
       collection, 
-      onSnapshot, 
+      query, 
+      orderBy, 
+      limit, 
+      onSnapshot,
       serverTimestamp 
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    // --------------------------------------------------------------------------
-    // 1. Firebase 初期化設定
-    // --------------------------------------------------------------------------
+    // Firebase設定
     const firebaseConfig = {
       apiKey: "AIzaSyCyICUavJcly0fIs8ThHIdCx1b5h0aFuPU",
       authDomain: "pppp-94789.firebaseapp.com",
@@ -251,367 +322,583 @@
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
 
-    // --------------------------------------------------------------------------
-    // 2. DOM要素の参照
-    // --------------------------------------------------------------------------
-    const loadingView = document.getElementById("loading-view");
-    const loggedOutView = document.getElementById("logged-out-view");
-    const loggedInView = document.getElementById("logged-in-view");
-    const headerUserArea = document.getElementById("header-user-area");
-    const headerUserPhoto = document.getElementById("header-user-photo");
-    const headerUserName = document.getElementById("header-user-name");
-    const loginBtn = document.getElementById("login-btn");
-    const logoutBtn = document.getElementById("logout-btn");
+    // ========================================================================
+    // Web Audio API サウンドエンジン（効果音生成）
+    // ========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
 
-    // 通知バナー
-    const notificationBanner = document.getElementById("notification-banner");
-    const notificationText = document.getElementById("notification-text");
-    const notificationIcon = document.getElementById("notification-icon");
-    const closeNotificationBtn = document.getElementById("close-notification-btn");
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
 
-    // ゲームUI要素
-    const gameCard = document.getElementById("game-card");
-    const myBestScoreEl = document.getElementById("my-best-score");
-    const timerDisplayEl = document.getElementById("timer-display");
-    const comboBadgeEl = document.getElementById("combo-badge");
-    const currentScoreEl = document.getElementById("current-score");
-    const planetBtn = document.getElementById("planet-btn");
-    const planetLabel = document.getElementById("planet-label");
-    const startBtn = document.getElementById("start-btn");
-    const resultBanner = document.getElementById("result-banner");
-    const resultMessage = document.getElementById("result-message");
-    const rankingListEl = document.getElementById("ranking-list");
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
 
-    // --------------------------------------------------------------------------
-    // 3. ゲーム状態変数
-    // --------------------------------------------------------------------------
-    let currentUser = null;
-    let myBestScore = 0;
-    let unsubscribeRanking = null;
-
-    const GAME_DURATION = 15.0; // 制限時間15秒
-    let isPlaying = false;
-    let score = 0;
-    let combo = 0;
-    let lastClickTime = 0;
-    let timeLeft = GAME_DURATION;
-    let timerInterval = null;
-
-    // --------------------------------------------------------------------------
-    // 4. 通知バナー制御関数 (alert()の代替)
-    // --------------------------------------------------------------------------
-    function showNotification(message, type = "error") {
-      notificationBanner.classList.remove("hidden", "bg-red-950/80", "border-red-800", "text-red-200", "bg-emerald-950/80", "border-emerald-800", "text-emerald-200");
-      if (type === "error") {
-        notificationBanner.classList.add("bg-red-950/80", "border-red-800", "text-red-200");
-        notificationIcon.textContent = "⚠️";
-      } else {
-        notificationBanner.classList.add("bg-emerald-950/80", "border-emerald-800", "text-emerald-200");
-        notificationIcon.textContent = "✅";
+        if (type === "harvest") {
+          // 気持ちいい収穫音（ポンッ！）
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(380 + Math.min(combo * 14, 420), now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === "golden") {
+          // 黄金の果実（キラキラ和音）
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(587.33, now);       // D5
+          osc.frequency.setValueAtTime(880, now + 0.06);     // A5
+          osc.frequency.setValueAtTime(1174.66, now + 0.12); // D6
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === "bug") {
+          // 害虫タップ（ブブーッ）
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.3);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.32);
+          osc.start(now);
+          osc.stop(now + 0.32);
+        } else if (type === "fever") {
+          // 大豊作フィーバー突入音
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          osc.frequency.setValueAtTime(1046.50, now + 0.24);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+          osc.start(now);
+          osc.stop(now + 0.45);
+        }
+      } catch (e) {
+        // 音声再生不可環境では無視
       }
-      notificationText.textContent = message;
     }
 
-    closeNotificationBtn.addEventListener("click", () => {
-      notificationBanner.classList.add("hidden");
+    // ========================================================================
+    // DOM要素の参照
+    // ========================================================================
+    const loginView = document.getElementById("login-view");
+    const gameView = document.getElementById("game-view");
+    const headerUserInfo = document.getElementById("header-user-info");
+    const headerAvatar = document.getElementById("header-avatar");
+    const headerName = document.getElementById("header-name");
+    const loginBtn = document.getElementById("login-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+    const soundToggleBtn = document.getElementById("sound-toggle-btn");
+    const soundOnIcon = document.getElementById("sound-on-icon");
+    const soundOffIcon = document.getElementById("sound-off-icon");
+
+    const gamePanel = document.getElementById("game-panel");
+    const arenaContainer = document.getElementById("arena-container");
+    const timerDisplay = document.getElementById("timer-display");
+    const scoreDisplay = document.getElementById("score-display");
+    const bestScoreDisplay = document.getElementById("best-score-display");
+    const feverLabel = document.getElementById("fever-label");
+    const feverBar = document.getElementById("fever-bar");
+    const comboBadge = document.getElementById("combo-badge");
+    const targetBtn = document.getElementById("target-btn");
+    const targetEmoji = document.getElementById("target-emoji");
+    const targetLabel = document.getElementById("target-label");
+    const targetHint = document.getElementById("target-hint");
+    const startBtn = document.getElementById("start-btn");
+    const resultOverlay = document.getElementById("result-overlay");
+    const finalScoreEl = document.getElementById("final-score");
+    const farmerRankBadge = document.getElementById("farmer-rank-badge");
+    const newRecordBadge = document.getElementById("new-record-badge");
+    const saveStatusText = document.getElementById("save-status-text");
+    const retryBtn = document.getElementById("retry-btn");
+    const leaderboardList = document.getElementById("leaderboard-list");
+
+    const toastBanner = document.getElementById("toast-banner");
+    const toastBox = document.getElementById("toast-box");
+    const toastMessage = document.getElementById("toast-message");
+    const toastClose = document.getElementById("toast-close");
+
+    // ========================================================================
+    // ゲーム状態管理変数
+    // ========================================================================
+    const GAME_DURATION = 20.0;
+    const COLLECTION_NAME = "harvest_fever_scores";
+
+    // 通常作物のバリエーション
+    const NORMAL_CROPS = [
+      { emoji: "🍅", name: "完熟トマト" },
+      { emoji: "🍓", name: "あまおう苺" },
+      { emoji: "🌽", name: "スイートコーン" },
+      { emoji: "🍊", name: "特選みかん" },
+      { emoji: "🍆", name: "ツヤツヤ茄子" },
+      { emoji: "🥕", name: "甘味ニンジン" }
+    ];
+
+    let currentUser = null;
+    let userBestScore = 0;
+    let isPlaying = false;
+    let currentScore = 0;
+    let timeLeft = GAME_DURATION;
+    let combo = 0;
+    let lastClickTime = 0;
+    let feverGauge = 0;       // 0 〜 100
+    let isFever = false;      // 大豊作フィーバー中かどうか
+    let feverEndTime = 0;
+    let targetType = "normal"; // "normal" | "golden" | "bug"
+    let targetTimeout = null;
+    let gameInterval = null;
+    let unsubscribeLeaderboard = null;
+
+    // 通知バナー表示関数
+    function showToast(msg, type = "error") {
+      toastMessage.textContent = msg;
+      toastBanner.classList.remove("hidden");
+      if (type === "error") {
+        toastBox.className = "flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-sm shadow-lg bg-rose-950/90 border-rose-500/40 text-rose-200";
+      } else {
+        toastBox.className = "flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-sm shadow-lg bg-emerald-950/90 border-emerald-500/40 text-emerald-200";
+      }
+    }
+    toastClose.addEventListener("click", () => toastBanner.classList.add("hidden"));
+
+    // サウンド切り替え
+    soundToggleBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundOnIcon.classList.toggle("hidden", !soundEnabled);
+      soundOffIcon.classList.toggle("hidden", soundEnabled);
     });
 
-    // --------------------------------------------------------------------------
-    // 5. 認証処理 (Googleログイン / ログアウト)
-    // --------------------------------------------------------------------------
+    // ========================================================================
+    // ターゲット生成・切り替えロジック
+    // ========================================================================
+    function spawnTarget(forceType = null) {
+      if (!isPlaying) return;
+      clearTimeout(targetTimeout);
+
+      // 次のターゲット種別を決定（フィーバー中は害虫が出ない！）
+      let nextType = forceType;
+      if (!nextType) {
+        const rand = Math.random();
+        if (isFever) {
+          nextType = rand < 0.35 ? "golden" : "normal";
+        } else {
+          if (rand < 0.18) nextType = "golden";      // 18%: 黄金の果実
+          else if (rand < 0.36) nextType = "bug";    // 18%: 害虫トラップ
+          else nextType = "normal";                  // 64%: 通常作物
+        }
+      }
+
+      targetType = nextType;
+
+      // フィールド内でランダムに少し位置をずらす（モバイルでも押しやすい中央寄り）
+      const offsetX = Math.floor(Math.random() * 90) - 45; // -45px 〜 +45px
+      const offsetY = Math.floor(Math.random() * 44) - 22; // -22px 〜 +22px
+      targetBtn.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+
+      if (targetType === "normal") {
+        const crop = NORMAL_CROPS[Math.floor(Math.random() * NORMAL_CROPS.length)];
+        targetBtn.className = "relative w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-gradient-to-b from-emerald-500 to-green-700 shadow-[0_10px_25px_rgba(16,185,129,0.45)] border-4 border-lime-200/70 flex flex-col items-center justify-center active:scale-90 transition-transform duration-75 cursor-pointer focus:outline-none";
+        targetEmoji.textContent = crop.emoji;
+        targetLabel.textContent = crop.name;
+        targetHint.innerHTML = `<span class="text-xs font-bold px-3 py-1 rounded-full bg-stone-950/80 text-lime-300 border border-lime-700/50">連打で素早く収穫しよう！</span>`;
+      } else if (targetType === "golden") {
+        targetBtn.className = "relative w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-gradient-to-b from-amber-300 via-amber-500 to-orange-600 shadow-[0_0_35px_rgba(245,158,11,0.85)] border-4 border-yellow-100 flex flex-col items-center justify-center active:scale-90 transition-transform duration-75 cursor-pointer animate-bounce focus:outline-none";
+        targetEmoji.textContent = "👑";
+        targetLabel.textContent = "黄金の果実";
+        targetHint.innerHTML = `<span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-950/90 text-amber-300 border border-amber-400">チャンス！高得点＆時間 +1.5秒！</span>`;
+        // 1.3秒で逃げる
+        targetTimeout = setTimeout(() => spawnTarget("normal"), 1300);
+      } else if (targetType === "bug") {
+        targetBtn.className = "relative w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-gradient-to-b from-rose-500 via-red-600 to-rose-900 shadow-[0_0_30px_rgba(225,29,72,0.75)] border-4 border-rose-200/80 flex flex-col items-center justify-center active:scale-90 transition-transform duration-75 cursor-pointer focus:outline-none";
+        targetEmoji.textContent = "🐛";
+        targetLabel.textContent = "害虫発生！";
+        targetHint.innerHTML = `<span class="text-xs font-bold px-3 py-1 rounded-full bg-rose-950/95 text-rose-300 border border-rose-500">⚠️ タップ禁止！逃げるまで待て！</span>`;
+        // 1.15秒で去っていく
+        targetTimeout = setTimeout(() => spawnTarget("normal"), 1150);
+      }
+    }
+
+    // 浮き上がるスコア数値の演出
+    function createFloatingText(x, y, text, colorClass) {
+      const el = document.createElement("div");
+      el.className = `floating-plus text-xl sm:text-2xl ${colorClass}`;
+      el.textContent = text;
+      const offsetX = (Math.random() - 0.5) * 40;
+      el.style.left = `${x + offsetX}px`;
+      el.style.top = `${y - 20}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 700);
+    }
+
+    // ========================================================================
+    // 認証処理
+    // ========================================================================
     loginBtn.addEventListener("click", async () => {
-      loginBtn.disabled = true;
       try {
         await signInWithPopup(auth, provider);
       } catch (error) {
         console.error("Login Error:", error);
-        if (error.code === "auth/unauthorized-domain") {
-          showNotification("このドメインはFirebaseで許可されていません。Firebaseコンソールの「Authentication > 設定 > 承認済みドメイン」にこのサイトのドメインを追加してください。");
-        } else if (error.code !== "auth/popup-closed-by-user") {
-          showNotification("ログインに失敗しました: " + error.message);
-        }
-      } finally {
-        loginBtn.disabled = false;
+        showToast("Googleログインに失敗しました: " + error.message);
       }
     });
 
     logoutBtn.addEventListener("click", async () => {
       try {
-        resetGameUI();
+        stopGame();
         await signOut(auth);
       } catch (error) {
-        showNotification("ログアウトに失敗しました: " + error.message);
+        console.error("Logout Error:", error);
       }
     });
 
     onAuthStateChanged(auth, async (user) => {
-      loadingView.classList.add("hidden");
       currentUser = user;
-
       if (user) {
-        // ログイン状態
-        headerUserName.textContent = user.displayName || "Space Miner";
-        headerUserPhoto.src = user.photoURL || "https://placehold.co/64x64/1e293b/38bdf8?text=U";
-        headerUserArea.classList.remove("hidden");
-        loggedOutView.classList.add("hidden");
-        loggedInView.classList.remove("hidden");
+        loginView.classList.add("hidden");
+        gameView.classList.remove("hidden");
+        headerUserInfo.classList.remove("hidden");
+        headerUserInfo.classList.add("flex");
 
-        // 自分のハイスコア読込＆ランキング監視開始
-        await loadMyBestScore(user.uid);
-        subscribeWorldRanking();
+        headerAvatar.src = user.photoURL || "https://placehold.co/64x64/1c1917/a3e635?text=F";
+        headerName.textContent = user.displayName || "農家プレイヤー";
+
+        await loadUserBestScore(user.uid);
+        subscribeLeaderboard();
       } else {
-        // 未ログイン状態
-        if (unsubscribeRanking) {
-          unsubscribeRanking();
-          unsubscribeRanking = null;
+        loginView.classList.remove("hidden");
+        gameView.classList.add("hidden");
+        headerUserInfo.classList.add("hidden");
+        headerUserInfo.classList.remove("flex");
+        if (unsubscribeLeaderboard) {
+          unsubscribeLeaderboard();
+          unsubscribeLeaderboard = null;
         }
-        headerUserArea.classList.add("hidden");
-        loggedInView.classList.add("hidden");
-        loggedOutView.classList.remove("hidden");
       }
     });
 
-    // --------------------------------------------------------------------------
-    // 6. Firestore データ読み書き (ハイスコア保存 & ランキング取得)
-    // --------------------------------------------------------------------------
-    // Firestoreのコレクション名: "space_clicker_scores"
-    const SCORES_COLLECTION = "space_clicker_scores";
-
-    // ログインユーザーの自己ベストを取得
-    async function loadMyBestScore(uid) {
+    // ========================================================================
+    // Firestore データ読み書き
+    // ========================================================================
+    async function loadUserBestScore(uid) {
       try {
-        const userDocRef = doc(db, SCORES_COLLECTION, uid);
-        const snap = await getDoc(userDocRef);
-        if (snap.exists()) {
-          myBestScore = snap.data().score || 0;
-        } else {
-          myBestScore = 0;
-        }
-        myBestScoreEl.textContent = myBestScore.toLocaleString();
+        const docRef = doc(db, COLLECTION_NAME, uid);
+        const docSnap = await getDoc(docRef);
+        userBestScore = docSnap.exists() ? (docSnap.data().bestScore || 0) : 0;
+        bestScoreDisplay.textContent = userBestScore.toLocaleString();
       } catch (error) {
-        console.error("Load Score Error:", error);
-        if (error.code === "permission-denied") {
-          showNotification("Firestoreの読み取り権限がありません。FirebaseコンソールでFirestore Databaseを作成し、セキュリティルールを設定してください。");
-        }
+        console.error("Load Best Score Error:", error);
+        showToast("スコアの読み込みに失敗しました。Firestoreの設定をご確認ください。");
       }
     }
 
-    // ハイスコア更新時にFirestoreへ保存
-    async function saveBestScore(newScore) {
-      if (!currentUser) return;
+    async function saveScoreIfBest(newScore) {
+      if (!currentUser) return false;
+      if (newScore <= userBestScore) {
+        saveStatusText.textContent = `自己ベスト (${userBestScore.toLocaleString()} PT) にはあと一歩！`;
+        return false;
+      }
+
+      userBestScore = newScore;
+      bestScoreDisplay.textContent = userBestScore.toLocaleString();
+      saveStatusText.textContent = "新記録を農協クラウドへ保存中...";
+
       try {
-        const userDocRef = doc(db, SCORES_COLLECTION, currentUser.uid);
-        await setDoc(userDocRef, {
+        const docRef = doc(db, COLLECTION_NAME, currentUser.uid);
+        await setDoc(docRef, {
           uid: currentUser.uid,
-          displayName: currentUser.displayName || "匿名パイロット",
+          displayName: currentUser.displayName || "名無しの農家",
           photoURL: currentUser.photoURL || "",
-          score: newScore,
+          bestScore: userBestScore,
           updatedAt: serverTimestamp()
         }, { merge: true });
+
+        saveStatusText.textContent = "オンラインランキングに新記録が登録されました！";
+        return true;
       } catch (error) {
         console.error("Save Score Error:", error);
-        showNotification("スコアの保存に失敗しました: " + error.message);
+        saveStatusText.textContent = "記録の保存に失敗しました（権限エラーの可能性）";
+        showToast("保存エラー: Firestoreのルール設定を確認してください。");
+        return false;
       }
     }
 
-    // 全プレイヤーのランキングをリアルタイム監視
-    function subscribeWorldRanking() {
-      if (unsubscribeRanking) unsubscribeRanking();
+    function subscribeLeaderboard() {
+      if (unsubscribeLeaderboard) unsubscribeLeaderboard();
+      const q = query(
+        collection(db, COLLECTION_NAME),
+        orderBy("bestScore", "desc"),
+        limit(10)
+      );
 
-      const colRef = collection(db, SCORES_COLLECTION);
-      unsubscribeRanking = onSnapshot(colRef, (snapshot) => {
-        const players = [];
+      unsubscribeLeaderboard = onSnapshot(q, (snapshot) => {
+        if (snapshot.empty) {
+          leaderboardList.innerHTML = `<div class="text-center py-8 text-stone-400 text-sm">まだ出荷記録がありません。<br>最初のチャンピオンになろう！</div>`;
+          return;
+        }
+
+        let html = "";
+        let rank = 1;
         snapshot.forEach((docSnap) => {
-          players.push(docSnap.data());
+          const data = docSnap.data();
+          const isMe = currentUser && data.uid === currentUser.uid;
+          
+          let rankBadge = `<span class="w-6 text-center font-game font-bold text-stone-400 text-sm">${rank}</span>`;
+          if (rank === 1) rankBadge = `<span class="w-6 text-center text-lg">🥇</span>`;
+          else if (rank === 2) rankBadge = `<span class="w-6 text-center text-lg">🥈</span>`;
+          else if (rank === 3) rankBadge = `<span class="w-6 text-center text-lg">🥉</span>`;
+
+          const rowStyle = isMe 
+            ? "bg-lime-950/50 border-lime-500/60 shadow-md shadow-lime-500/10" 
+            : "bg-stone-950/65 border-stone-800/80";
+
+          const avatarUrl = data.photoURL || "https://placehold.co/48x48/1c1917/a3e635?text=F";
+
+          html += `
+            <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border ${rowStyle} transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${rankBadge}
+                <img src="${avatarUrl}" alt="" class="w-8 h-8 rounded-full object-cover bg-stone-800 shrink-0">
+                <div class="truncate">
+                  <div class="text-sm font-bold text-amber-50 truncate flex items-center gap-1.5">
+                    <span class="truncate">${escapeHtml(data.displayName || "農家さん")}</span>
+                    ${isMe ? '<span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-lime-500/25 text-lime-300 shrink-0">あなた</span>' : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="font-game font-bold text-sm sm:text-base text-amber-400 shrink-0">
+                ${(data.bestScore || 0).toLocaleString()} <span class="text-[10px] text-stone-400">PT</span>
+              </div>
+            </div>
+          `;
+          rank++;
         });
-
-        // スコア降順でソートして上位10件を取得
-        players.sort((a, b) => (b.score || 0) - (a.score || 0));
-        const top10 = players.slice(0, 10);
-
-        renderRanking(top10);
+        leaderboardList.innerHTML = html;
       }, (error) => {
-        console.error("Ranking Snapshot Error:", error);
-        rankingListEl.innerHTML = `<div class="text-center py-6 text-xs text-red-400">ランキングの取得に失敗しました</div>`;
+        console.error("Leaderboard Error:", error);
+        leaderboardList.innerHTML = `<div class="text-center py-6 text-rose-400 text-xs">ランキングの取得に失敗しました。<br>Firebaseのルール設定を確認してください。</div>`;
       });
     }
 
-    // ランキングHTMLの描画
-    function renderRanking(players) {
-      if (players.length === 0) {
-        rankingListEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">まだ記録がありません。最初の1位を目指そう！</div>`;
-        return;
-      }
-
-      rankingListEl.innerHTML = players.map((player, index) => {
-        const rank = index + 1;
-        const isMe = currentUser && player.uid === currentUser.uid;
-        
-        let rankBadge = `<span class="w-6 text-center font-game font-bold text-xs text-slate-400">${rank}</span>`;
-        if (rank === 1) rankBadge = `<span class="w-6 text-center text-base">🥇</span>`;
-        if (rank === 2) rankBadge = `<span class="w-6 text-center text-base">🥈</span>`;
-        if (rank === 3) rankBadge = `<span class="w-6 text-center text-base">🥉</span>`;
-
-        const avatar = player.photoURL || "https://placehold.co/40x40/1e293b/38bdf8?text=P";
-        const rowStyle = isMe 
-          ? "bg-cyan-950/60 border-cyan-500/50 shadow-sm" 
-          : "bg-slate-950/50 border-slate-800/80";
-
-        return `
-          <div class="flex items-center justify-between p-2.5 rounded-xl border ${rowStyle} transition">
-            <div class="flex items-center gap-2.5 min-w-0">
-              ${rankBadge}
-              <img src="${avatar}" alt="avatar" class="w-7 h-7 rounded-full object-cover border border-slate-700 shrink-0" referrerpolicy="no-referrer">
-              <div class="truncate">
-                <p class="text-xs font-bold text-slate-200 truncate">
-                  ${escapeHtml(player.displayName || "パイロット")}
-                  ${isMe ? '<span class="ml-1 text-[10px] px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300">YOU</span>' : ''}
-                </p>
-              </div>
-            </div>
-            <div class="font-game font-bold text-sm text-amber-400 shrink-0 ml-2">
-              ${(player.score || 0).toLocaleString()} <span class="text-[10px] text-slate-500">PT</span>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
     function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      return str.replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
     }
 
-    // --------------------------------------------------------------------------
-    // 7. ゲーム進行ロジック
-    // --------------------------------------------------------------------------
-    function resetGameUI() {
-      clearInterval(timerInterval);
-      isPlaying = false;
-      score = 0;
-      combo = 0;
-      timeLeft = GAME_DURATION;
-      currentScoreEl.textContent = "0";
-      timerDisplayEl.innerHTML = `15.0<span class="text-xs font-normal text-slate-400 ml-0.5">s</span>`;
-      comboBadgeEl.textContent = "COMBO: 0 (x1.0)";
-      planetBtn.disabled = true;
-      planetLabel.textContent = "READY";
-      startBtn.disabled = false;
-      startBtn.textContent = "START MISSION";
-      gameCard.classList.remove("fever-active");
-      resultBanner.classList.add("hidden");
+    // ========================================================================
+    // ゲーム進行・操作ロジック
+    // ========================================================================
+    function getMultiplier() {
+      let base = 1.0;
+      if (combo >= 25) base = 2.5;
+      else if (combo >= 15) base = 2.0;
+      else if (combo >= 7) base = 1.5;
+      return isFever ? base * 2.0 : base;
     }
 
-    // ゲーム開始
-    startBtn.addEventListener("click", () => {
+    function updateStatusUI() {
+      const mult = getMultiplier();
+      comboBadge.textContent = isFever ? `🔥 FEVER x${mult.toFixed(1)}!` : `COMBO ${combo} (x${mult.toFixed(1)})`;
+      comboBadge.className = isFever 
+        ? "font-game font-bold text-amber-400 animate-pulse" 
+        : (mult >= 2.0 ? "font-game font-bold text-lime-300" : "font-game font-bold text-lime-400");
+
+      feverBar.style.width = `${Math.min(100, Math.max(0, feverGauge))}%`;
+    }
+
+    function activateFever() {
+      isFever = true;
+      feverEndTime = Date.now() + 5000; // 5秒間の大豊作フィーバー
+      gamePanel.classList.add("fever-active");
+      feverLabel.textContent = "🔥 大豊作フィーバー突入！(スコア2倍＆害虫なし)";
+      feverLabel.className = "font-bold tracking-wider text-amber-300 animate-pulse";
+      playSound("fever");
+      if (targetType === "bug") spawnTarget("golden");
+    }
+
+    function endFever() {
+      isFever = false;
+      feverGauge = 0;
+      gamePanel.classList.remove("fever-active");
+      feverLabel.textContent = "🌞 豊作ゲージ (連続収穫でUP!)";
+      feverLabel.className = "font-bold tracking-wider text-stone-300";
+      updateStatusUI();
+    }
+
+    function startGame() {
       if (isPlaying) return;
-      
       isPlaying = true;
-      score = 0;
-      combo = 0;
-      lastClickTime = performance.now();
+      currentScore = 0;
       timeLeft = GAME_DURATION;
+      combo = 0;
+      feverGauge = 0;
+      isFever = false;
+      lastClickTime = Date.now();
 
-      currentScoreEl.textContent = "0";
-      comboBadgeEl.textContent = "COMBO: 0 (x1.0)";
-      resultBanner.classList.add("hidden");
-      gameCard.classList.remove("fever-active");
-
-      planetBtn.disabled = false;
-      planetLabel.textContent = "TAP!!";
+      scoreDisplay.textContent = "0";
+      timerDisplay.textContent = timeLeft.toFixed(1) + "s";
+      timerDisplay.classList.remove("text-rose-400");
+      timerDisplay.classList.add("text-lime-400");
+      resultOverlay.classList.add("hidden");
+      newRecordBadge.classList.add("hidden");
+      gamePanel.classList.remove("fever-active");
       startBtn.disabled = true;
-      startBtn.textContent = "MINING IN PROGRESS...";
+      startBtn.textContent = "収穫中！野菜をタップ！";
+      startBtn.classList.add("opacity-50", "cursor-not-allowed");
 
-      const startTime = performance.now();
-      timerInterval = setInterval(() => {
-        const elapsed = (performance.now() - startTime) / 1000;
-        timeLeft = Math.max(0, GAME_DURATION - elapsed);
-        timerDisplayEl.innerHTML = `${timeLeft.toFixed(1)}<span class="text-xs font-normal text-slate-400 ml-0.5">s</span>`;
+      updateStatusUI();
+      spawnTarget("normal");
 
-        // 残り3秒で警告色
-        if (timeLeft <= 3.0) {
-          timerDisplayEl.classList.replace("text-cyan-400", "text-rose-400");
-        } else {
-          timerDisplayEl.classList.replace("text-rose-400", "text-cyan-400");
+      const startTime = Date.now();
+      let bonusTime = 0;
+
+      // ゴールデン果実獲得時の時間延長用フック
+      window.__addBonusTime = (sec) => { bonusTime += sec; };
+
+      gameInterval = setInterval(() => {
+        const now = Date.now();
+        const elapsed = (now - startTime) / 1000;
+        timeLeft = Math.max(0, GAME_DURATION + bonusTime - elapsed);
+        timerDisplay.textContent = timeLeft.toFixed(1) + "s";
+
+        // フィーバー時間の管理
+        if (isFever) {
+          const remainFever = Math.max(0, feverEndTime - now);
+          feverGauge = (remainFever / 5000) * 100;
+          updateStatusUI();
+          if (remainFever <= 0) endFever();
+        }
+
+        if (timeLeft <= 5.0) {
+          timerDisplay.classList.remove("text-lime-400");
+          timerDisplay.classList.add("text-rose-400");
         }
 
         if (timeLeft <= 0) {
           finishGame();
         }
       }, 50);
-    });
+    }
 
-    // 惑星クリック（連打）処理
-    planetBtn.addEventListener("pointerdown", (e) => {
-      if (!isPlaying) return;
+    function stopGame() {
+      isPlaying = false;
+      clearInterval(gameInterval);
+      clearTimeout(targetTimeout);
+      gamePanel.classList.remove("fever-active");
+      startBtn.disabled = false;
+      startBtn.textContent = "収穫スタート (20秒間)";
+      startBtn.classList.remove("opacity-50", "cursor-not-allowed");
+    }
 
-      const now = performance.now();
-      // 0.35秒以内の連続タップでコンボ継続
-      if (now - lastClickTime < 350) {
+    function getFarmerRank(score) {
+      if (score >= 4500) return "👑 称号: 伝説の農協マスター";
+      if (score >= 3000) return "🚜 称号: ベテラン大規模農家";
+      if (score >= 1800) return "🌾 称号: 一人前の敏腕ファーマー";
+      if (score >= 800)  return "🌱 称号: 期待の新人農家";
+      return "🧤 称号: 見習いファーマー";
+    }
+
+    async function finishGame() {
+      stopGame();
+      targetBtn.style.transform = "translate(0px, 0px)";
+      targetEmoji.textContent = "🌾";
+      targetLabel.textContent = "HARVEST";
+      targetHint.innerHTML = `<span class="text-xs font-bold px-3 py-1 rounded-full bg-stone-950/80 text-amber-200 border border-amber-700/50">お疲れさまでした！</span>`;
+
+      finalScoreEl.textContent = currentScore.toLocaleString();
+      farmerRankBadge.textContent = getFarmerRank(currentScore);
+      resultOverlay.classList.remove("hidden");
+
+      const isNewRecord = await saveScoreIfBest(currentScore);
+      if (isNewRecord) {
+        newRecordBadge.classList.remove("hidden");
+      }
+    }
+
+    // ターゲットタップ時の処理
+    targetBtn.addEventListener("pointerdown", (e) => {
+      if (!isPlaying) {
+        startGame();
+        return;
+      }
+
+      const now = Date.now();
+      const clientX = e.clientX || (targetBtn.getBoundingClientRect().left + 60);
+      const clientY = e.clientY || (targetBtn.getBoundingClientRect().top + 60);
+
+      if (targetType === "bug") {
+        // 害虫をタップしてしまった！（ペナルティ）
+        playSound("bug");
+        combo = 0;
+        feverGauge = Math.max(0, feverGauge - 35);
+        const penalty = 150;
+        currentScore = Math.max(0, currentScore - penalty);
+        scoreDisplay.textContent = currentScore.toLocaleString();
+
+        // 画面シェイク演出
+        arenaContainer.classList.remove("animate-shake");
+        void arenaContainer.offsetWidth;
+        arenaContainer.classList.add("animate-shake");
+
+        createFloatingText(clientX, clientY, `-${penalty} 🐛`, "text-rose-400");
+        updateStatusUI();
+        spawnTarget("normal");
+        return;
+      }
+
+      // コンボ判定（1.1秒以内の連続収穫でコンボ継続）
+      if (now - lastClickTime < 1100) {
         combo++;
       } else {
         combo = 1;
       }
       lastClickTime = now;
 
-      // コンボ倍率計算（最大 x3.0 フィーバー）
-      const multiplier = Math.min(3.0, 1 + Math.floor(combo / 10) * 0.5);
-      const earned = Math.round(10 * multiplier);
-      score += earned;
+      const mult = getMultiplier();
 
-      // UI更新
-      currentScoreEl.textContent = score.toLocaleString();
-      comboBadgeEl.textContent = `COMBO: ${combo} (x${multiplier.toFixed(1)})`;
-
-      if (multiplier >= 2.5) {
-        gameCard.classList.add("fever-active");
-        comboBadgeEl.classList.replace("text-cyan-300", "text-amber-300");
+      if (targetType === "golden") {
+        // 黄金の果実を収穫！
+        playSound("golden");
+        const gained = Math.round(120 * mult);
+        currentScore += gained;
+        if (window.__addBonusTime) window.__addBonusTime(1.5);
+        if (!isFever) feverGauge = Math.min(100, feverGauge + 25);
+        createFloatingText(clientX, clientY, `+${gained} 👑 (+1.5s)`, "text-amber-300");
       } else {
-        gameCard.classList.remove("fever-active");
-        comboBadgeEl.classList.replace("text-amber-300", "text-cyan-300");
+        // 通常作物を収穫！
+        playSound("harvest");
+        const gained = Math.round(15 * mult);
+        currentScore += gained;
+        if (!isFever) feverGauge = Math.min(100, feverGauge + 6);
+        createFloatingText(clientX, clientY, `+${gained}`, isFever ? "text-amber-300" : "text-lime-300");
       }
 
-      // クリック位置に獲得ポイントのポップアップエフェクト表示
-      spawnFloatingText(e.clientX, e.clientY, `+${earned}`);
+      scoreDisplay.textContent = currentScore.toLocaleString();
+
+      // ゲージが100%になったら大豊作フィーバー発動！
+      if (!isFever && feverGauge >= 100) {
+        activateFever();
+      } else {
+        updateStatusUI();
+      }
+
+      // 次の作物を出現させる（通常作物は数回連打できると気持ちいいので確率で切り替え）
+      if (targetType === "golden" || Math.random() < 0.35) {
+        spawnTarget();
+      }
     });
 
-    // ポップアップ数値生成
-    function spawnFloatingText(x, y, text) {
-      const el = document.createElement("div");
-      el.className = "floating-plus text-lg sm:text-xl";
-      el.textContent = text;
-      // ランダムに少し左右に散らす
-      const offsetX = (Math.random() - 0.5) * 30;
-      el.style.left = `${x + offsetX}px`;
-      el.style.top = `${y - 10}px`;
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 650);
-    }
-
-    // ゲーム終了＆ハイスコア判定・保存
-    async function finishGame() {
-      clearInterval(timerInterval);
-      isPlaying = false;
-      planetBtn.disabled = true;
-      planetLabel.textContent = "TIME UP!";
-      gameCard.classList.remove("fever-active");
-      startBtn.disabled = false;
-      startBtn.textContent = "PLAY AGAIN";
-
-      resultBanner.classList.remove("hidden");
-
-      if (score > myBestScore) {
-        myBestScore = score;
-        myBestScoreEl.textContent = myBestScore.toLocaleString();
-        resultMessage.textContent = `🎉 NEW RECORD! 自己ベスト更新 (${score.toLocaleString()} PT) を保存しました！`;
-        await saveBestScore(score);
-      } else {
-        resultMessage.textContent = `ミッション完了！獲得スコア: ${score.toLocaleString()} PT（自己ベスト: ${myBestScore.toLocaleString()} PT）`;
-      }
-    }
+    startBtn.addEventListener("click", startGame);
+    retryBtn.addEventListener("click", startGame);
   </script>
 </body>
 </html>
