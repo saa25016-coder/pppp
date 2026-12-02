@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPACE CLICKER - オンラインランキング</title>
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (Orbitron & Noto Sans JP) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .font-game {
+      font-family: 'Orbitron', sans-serif;
+    }
+    /* 惑星の浮遊アニメーション */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(2deg); }
+    }
+    .animate-float {
+      animation: float 4s ease-in-out infinite;
+    }
+    /* クリック時のポップアップ数値アニメーション */
+    @keyframes popUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+      50% { opacity: 1; transform: translate(-50%, -35px) scale(1.2); }
+      100% { opacity: 0; transform: translate(-50%, -65px) scale(1); }
+    }
+    .floating-plus {
+      position: fixed;
+      pointer-events: none;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      color: #38bdf8;
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+      animation: popUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      z-index: 50;
+    }
+    /* フィーバー時の背景パルス */
+    @keyframes feverGlow {
+      0%, 100% { box-shadow: 0 0 25px rgba(245, 158, 11, 0.4), inset 0 0 20px rgba(245, 158, 11, 0.2); }
+      50% { box-shadow: 0 0 45px rgba(239, 68, 68, 0.7), inset 0 0 30px rgba(239, 68, 68, 0.4); }
+    }
+    .fever-active {
+      animation: feverGlow 0.6s infinite;
+      border-color: #f59e0b !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950 via-slate-950 to-black">
+
+  <!-- ==========================================================================
+       ヘッダーナビゲーション
+       ========================================================================== -->
+  <header class="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-20">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-game font-black text-lg tracking-wider bg-gradient-to-r from-cyan-400 to-indigo-400 bg-clip-text text-transparent">SPACE CLICKER</span>
+        </div>
+      </div>
+
+      <!-- ログイン済みユーザー情報＆ログアウト -->
+      <div id="header-user-area" class="hidden flex items-center gap-3">
+        <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-2.5 py-1 rounded-full">
+          <img id="header-user-photo" class="w-6 h-6 rounded-full object-cover" src="" alt="icon" referrerpolicy="no-referrer">
+          <span id="header-user-name" class="hidden sm:inline text-xs font-medium text-slate-300 max-w-[120px] truncate"></span>
+        </div>
+        <button id="logout-btn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium transition">
+          ログアウト
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==========================================================================
+       メインコンテンツ
+       ========================================================================== -->
+  <main class="max-w-4xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- 通知・エラーバナー -->
+    <div id="notification-banner" class="hidden mb-6 p-4 rounded-xl border text-sm flex items-start justify-between gap-3" role="alert">
+      <div class="flex items-start gap-2.5">
+        <span id="notification-icon" class="mt-0.5 shrink-0"></span>
+        <p id="notification-text" class="leading-relaxed"></p>
+      </div>
+      <button id="close-notification-btn" type="button" class="text-current opacity-60 hover:opacity-100 p-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- 1. ローディング画面 -->
+    <div id="loading-view" class="flex flex-col items-center justify-center py-24">
+      <div class="w-12 h-12 border-4 border-cyan-900 border-t-cyan-400 rounded-full animate-spin mb-4"></div>
+      <p class="text-sm text-slate-400 font-medium">宇宙ステーションに接続中...</p>
+    </div>
+
+    <!-- 2. 未ログイン時のログイン画面 -->
+    <div id="logged-out-view" class="hidden max-w-md mx-auto mt-8 sm:mt-14">
+      <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-3xl p-8 shadow-2xl text-center">
+        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-cyan-500/20 to-indigo-500/20 border border-cyan-500/30 flex items-center justify-center mx-auto mb-6 animate-float">
+          <span class="text-4xl">🪐</span>
+        </div>
+        <h1 class="font-game text-2xl font-black text-white tracking-wide mb-2">15 SECONDS CHALLENGE</h1>
+        <p class="text-sm text-slate-400 leading-relaxed mb-8">
+          制限時間15秒間で未知の惑星をタップ＆連打してエネルギーを採掘しよう！<br>
+          ハイスコアはクラウドに保存され、世界中のプレイヤーと競えます。
+        </p>
+        
+        <button id="login-btn" type="button" class="w-full flex items-center justify-center gap-3 px-5 py-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold shadow-lg shadow-white/10 transition transform active:scale-95 disabled:opacity-50">
+          <svg class="w-5 h-5" viewBox="0 0 24 24">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+          </svg>
+          <span>Googleでログインしてプレイ</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. ログイン済み時のゲーム＆ランキング画面 -->
+    <div id="logged-in-view" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- 左側：ゲームプレイエリア (7カラム) -->
+      <section id="game-card" class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl relative overflow-hidden transition-all">
+        
+        <!-- 上部ステータスバー（自己ベスト＆残り時間） -->
+        <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800/80 rounded-2xl p-4 mb-6">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">YOUR BEST SCORE</p>
+            <p class="font-game text-2xl font-black text-amber-400 mt-0.5"><span id="my-best-score">0</span> <span class="text-xs font-normal text-slate-400">PT</span></p>
+          </div>
+          <div class="text-right">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">TIME LEFT</p>
+            <p id="timer-display" class="font-game text-2xl font-black text-cyan-400 mt-0.5">15.0<span class="text-xs font-normal text-slate-400 ml-0.5">s</span></p>
+          </div>
+        </div>
+
+        <!-- 現在のスコア＆コンボ表示 -->
+        <div class="text-center mb-6">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800/80 border border-slate-700/80 mb-2">
+            <span id="combo-badge" class="text-xs font-bold text-cyan-300">COMBO: 0 (x1.0)</span>
+          </div>
+          <div class="font-game text-5xl sm:text-6xl font-black text-white tracking-tight drop-shadow-[0_0_15px_rgba(56,189,248,0.3)]" id="current-score">
+            0
+          </div>
+          <p class="text-xs text-slate-400 mt-1">ENERGY COLLECTED</p>
+        </div>
+
+        <!-- メインの惑星クリックターゲット -->
+        <div class="flex flex-col items-center justify-center my-6 relative">
+          <button id="planet-btn" type="button" disabled
+            class="w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-gradient-to-br from-cyan-400 via-blue-600 to-indigo-900 shadow-[0_0_40px_rgba(37,99,235,0.5)] border-4 border-cyan-300/40 flex flex-col items-center justify-center relative transition-transform duration-75 active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer group">
+            <!-- 惑星の模様（SVG） -->
+            <svg class="w-24 h-24 text-white/90 group-hover:scale-105 transition-transform pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.15"/>
+              <path stroke-linecap="round" d="M3.5 14.5c2.5 2 14.5-3 17-5"/>
+              <circle cx="9" cy="10" r="1.5" fill="currentColor"/>
+              <circle cx="14" cy="14" r="1" fill="currentColor"/>
+            </svg>
+            <span id="planet-label" class="font-game text-xs font-bold tracking-widest text-cyan-100 mt-1 pointer-events-none">READY</span>
+          </button>
+        </div>
+
+        <!-- ゲーム開始 / リトライコントロールボタン -->
+        <div class="mt-6">
+          <button id="start-btn" type="button" class="w-full py-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-game font-black text-lg tracking-wider shadow-lg shadow-cyan-500/25 transition transform active:scale-[0.98]">
+            START MISSION
+          </button>
+        </div>
+
+        <!-- リザルト通知（記録更新時などに表示） -->
+        <div id="result-banner" class="hidden mt-4 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-center">
+          <p id="result-message" class="text-sm font-bold text-amber-300"></p>
+        </div>
+      </section>
+
+      <!-- 右側：リアルタイム・ワールドランキング (5カラム) -->
+      <section class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">🏆</span>
+            <h2 class="font-game font-bold text-base tracking-wide text-white">WORLD RANKING</h2>
+          </div>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">LIVE</span>
+        </div>
+        <p class="text-xs text-slate-400 mb-4">全プレイヤーのハイスコア TOP 10（リアルタイム同期）</p>
+
+        <!-- ランキングリスト -->
+        <div id="ranking-list" class="space-y-2.5">
+          <div class="text-center py-8 text-xs text-slate-500">ランキングを読み込み中...</div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ==========================================================================
+       Firebase SDK & ゲームロジック (CDN版モジュール)
+       ========================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
+    import { 
+      getAuth, 
+      GoogleAuthProvider, 
+      signInWithPopup, 
+      signOut, 
+      onAuthStateChanged 
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { 
+      getFirestore, 
+      doc, 
+      getDoc, 
+      setDoc, 
+      collection, 
+      onSnapshot, 
+      serverTimestamp 
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    // --------------------------------------------------------------------------
+    // 1. Firebase 初期化設定
+    // --------------------------------------------------------------------------
+    const firebaseConfig = {
+      apiKey: "AIzaSyCyICUavJcly0fIs8ThHIdCx1b5h0aFuPU",
+      authDomain: "pppp-94789.firebaseapp.com",
+      projectId: "pppp-94789",
+      storageBucket: "pppp-94789.firebasestorage.app",
+      messagingSenderId: "1095767768989",
+      appId: "1:1095767768989:web:9278eab8e8172badf87974",
+      measurementId: "G-K20ZYMWJ8P"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    // --------------------------------------------------------------------------
+    // 2. DOM要素の参照
+    // --------------------------------------------------------------------------
+    const loadingView = document.getElementById("loading-view");
+    const loggedOutView = document.getElementById("logged-out-view");
+    const loggedInView = document.getElementById("logged-in-view");
+    const headerUserArea = document.getElementById("header-user-area");
+    const headerUserPhoto = document.getElementById("header-user-photo");
+    const headerUserName = document.getElementById("header-user-name");
+    const loginBtn = document.getElementById("login-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+
+    // 通知バナー
+    const notificationBanner = document.getElementById("notification-banner");
+    const notificationText = document.getElementById("notification-text");
+    const notificationIcon = document.getElementById("notification-icon");
+    const closeNotificationBtn = document.getElementById("close-notification-btn");
+
+    // ゲームUI要素
+    const gameCard = document.getElementById("game-card");
+    const myBestScoreEl = document.getElementById("my-best-score");
+    const timerDisplayEl = document.getElementById("timer-display");
+    const comboBadgeEl = document.getElementById("combo-badge");
+    const currentScoreEl = document.getElementById("current-score");
+    const planetBtn = document.getElementById("planet-btn");
+    const planetLabel = document.getElementById("planet-label");
+    const startBtn = document.getElementById("start-btn");
+    const resultBanner = document.getElementById("result-banner");
+    const resultMessage = document.getElementById("result-message");
+    const rankingListEl = document.getElementById("ranking-list");
+
+    // --------------------------------------------------------------------------
+    // 3. ゲーム状態変数
+    // --------------------------------------------------------------------------
+    let currentUser = null;
+    let myBestScore = 0;
+    let unsubscribeRanking = null;
+
+    const GAME_DURATION = 15.0; // 制限時間15秒
+    let isPlaying = false;
+    let score = 0;
+    let combo = 0;
+    let lastClickTime = 0;
+    let timeLeft = GAME_DURATION;
+    let timerInterval = null;
+
+    // --------------------------------------------------------------------------
+    // 4. 通知バナー制御関数 (alert()の代替)
+    // --------------------------------------------------------------------------
+    function showNotification(message, type = "error") {
+      notificationBanner.classList.remove("hidden", "bg-red-950/80", "border-red-800", "text-red-200", "bg-emerald-950/80", "border-emerald-800", "text-emerald-200");
+      if (type === "error") {
+        notificationBanner.classList.add("bg-red-950/80", "border-red-800", "text-red-200");
+        notificationIcon.textContent = "⚠️";
+      } else {
+        notificationBanner.classList.add("bg-emerald-950/80", "border-emerald-800", "text-emerald-200");
+        notificationIcon.textContent = "✅";
+      }
+      notificationText.textContent = message;
+    }
+
+    closeNotificationBtn.addEventListener("click", () => {
+      notificationBanner.classList.add("hidden");
+    });
+
+    // --------------------------------------------------------------------------
+    // 5. 認証処理 (Googleログイン / ログアウト)
+    // --------------------------------------------------------------------------
+    loginBtn.addEventListener("click", async () => {
+      loginBtn.disabled = true;
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (error) {
+        console.error("Login Error:", error);
+        if (error.code === "auth/unauthorized-domain") {
+          showNotification("このドメインはFirebaseで許可されていません。Firebaseコンソールの「Authentication > 設定 > 承認済みドメイン」にこのサイトのドメインを追加してください。");
+        } else if (error.code !== "auth/popup-closed-by-user") {
+          showNotification("ログインに失敗しました: " + error.message);
+        }
+      } finally {
+        loginBtn.disabled = false;
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      try {
+        resetGameUI();
+        await signOut(auth);
+      } catch (error) {
+        showNotification("ログアウトに失敗しました: " + error.message);
+      }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      loadingView.classList.add("hidden");
+      currentUser = user;
+
+      if (user) {
+        // ログイン状態
+        headerUserName.textContent = user.displayName || "Space Miner";
+        headerUserPhoto.src = user.photoURL || "https://placehold.co/64x64/1e293b/38bdf8?text=U";
+        headerUserArea.classList.remove("hidden");
+        loggedOutView.classList.add("hidden");
+        loggedInView.classList.remove("hidden");
+
+        // 自分のハイスコア読込＆ランキング監視開始
+        await loadMyBestScore(user.uid);
+        subscribeWorldRanking();
+      } else {
+        // 未ログイン状態
+        if (unsubscribeRanking) {
+          unsubscribeRanking();
+          unsubscribeRanking = null;
+        }
+        headerUserArea.classList.add("hidden");
+        loggedInView.classList.add("hidden");
+        loggedOutView.classList.remove("hidden");
+      }
+    });
+
+    // --------------------------------------------------------------------------
+    // 6. Firestore データ読み書き (ハイスコア保存 & ランキング取得)
+    // --------------------------------------------------------------------------
+    // Firestoreのコレクション名: "space_clicker_scores"
+    const SCORES_COLLECTION = "space_clicker_scores";
+
+    // ログインユーザーの自己ベストを取得
+    async function loadMyBestScore(uid) {
+      try {
+        const userDocRef = doc(db, SCORES_COLLECTION, uid);
+        const snap = await getDoc(userDocRef);
+        if (snap.exists()) {
+          myBestScore = snap.data().score || 0;
+        } else {
+          myBestScore = 0;
+        }
+        myBestScoreEl.textContent = myBestScore.toLocaleString();
+      } catch (error) {
+        console.error("Load Score Error:", error);
+        if (error.code === "permission-denied") {
+          showNotification("Firestoreの読み取り権限がありません。FirebaseコンソールでFirestore Databaseを作成し、セキュリティルールを設定してください。");
+        }
+      }
+    }
+
+    // ハイスコア更新時にFirestoreへ保存
+    async function saveBestScore(newScore) {
+      if (!currentUser) return;
+      try {
+        const userDocRef = doc(db, SCORES_COLLECTION, currentUser.uid);
+        await setDoc(userDocRef, {
+          uid: currentUser.uid,
+          displayName: currentUser.displayName || "匿名パイロット",
+          photoURL: currentUser.photoURL || "",
+          score: newScore,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      } catch (error) {
+        console.error("Save Score Error:", error);
+        showNotification("スコアの保存に失敗しました: " + error.message);
+      }
+    }
+
+    // 全プレイヤーのランキングをリアルタイム監視
+    function subscribeWorldRanking() {
+      if (unsubscribeRanking) unsubscribeRanking();
+
+      const colRef = collection(db, SCORES_COLLECTION);
+      unsubscribeRanking = onSnapshot(colRef, (snapshot) => {
+        const players = [];
+        snapshot.forEach((docSnap) => {
+          players.push(docSnap.data());
+        });
+
+        // スコア降順でソートして上位10件を取得
+        players.sort((a, b) => (b.score || 0) - (a.score || 0));
+        const top10 = players.slice(0, 10);
+
+        renderRanking(top10);
+      }, (error) => {
+        console.error("Ranking Snapshot Error:", error);
+        rankingListEl.innerHTML = `<div class="text-center py-6 text-xs text-red-400">ランキングの取得に失敗しました</div>`;
+      });
+    }
+
+    // ランキングHTMLの描画
+    function renderRanking(players) {
+      if (players.length === 0) {
+        rankingListEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">まだ記録がありません。最初の1位を目指そう！</div>`;
+        return;
+      }
+
+      rankingListEl.innerHTML = players.map((player, index) => {
+        const rank = index + 1;
+        const isMe = currentUser && player.uid === currentUser.uid;
+        
+        let rankBadge = `<span class="w-6 text-center font-game font-bold text-xs text-slate-400">${rank}</span>`;
+        if (rank === 1) rankBadge = `<span class="w-6 text-center text-base">🥇</span>`;
+        if (rank === 2) rankBadge = `<span class="w-6 text-center text-base">🥈</span>`;
+        if (rank === 3) rankBadge = `<span class="w-6 text-center text-base">🥉</span>`;
+
+        const avatar = player.photoURL || "https://placehold.co/40x40/1e293b/38bdf8?text=P";
+        const rowStyle = isMe 
+          ? "bg-cyan-950/60 border-cyan-500/50 shadow-sm" 
+          : "bg-slate-950/50 border-slate-800/80";
+
+        return `
+          <div class="flex items-center justify-between p-2.5 rounded-xl border ${rowStyle} transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${rankBadge}
+              <img src="${avatar}" alt="avatar" class="w-7 h-7 rounded-full object-cover border border-slate-700 shrink-0" referrerpolicy="no-referrer">
+              <div class="truncate">
+                <p class="text-xs font-bold text-slate-200 truncate">
+                  ${escapeHtml(player.displayName || "パイロット")}
+                  ${isMe ? '<span class="ml-1 text-[10px] px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300">YOU</span>' : ''}
+                </p>
+              </div>
+            </div>
+            <div class="font-game font-bold text-sm text-amber-400 shrink-0 ml-2">
+              ${(player.score || 0).toLocaleString()} <span class="text-[10px] text-slate-500">PT</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // --------------------------------------------------------------------------
+    // 7. ゲーム進行ロジック
+    // --------------------------------------------------------------------------
+    function resetGameUI() {
+      clearInterval(timerInterval);
+      isPlaying = false;
+      score = 0;
+      combo = 0;
+      timeLeft = GAME_DURATION;
+      currentScoreEl.textContent = "0";
+      timerDisplayEl.innerHTML = `15.0<span class="text-xs font-normal text-slate-400 ml-0.5">s</span>`;
+      comboBadgeEl.textContent = "COMBO: 0 (x1.0)";
+      planetBtn.disabled = true;
+      planetLabel.textContent = "READY";
+      startBtn.disabled = false;
+      startBtn.textContent = "START MISSION";
+      gameCard.classList.remove("fever-active");
+      resultBanner.classList.add("hidden");
+    }
+
+    // ゲーム開始
+    startBtn.addEventListener("click", () => {
+      if (isPlaying) return;
+      
+      isPlaying = true;
+      score = 0;
+      combo = 0;
+      lastClickTime = performance.now();
+      timeLeft = GAME_DURATION;
+
+      currentScoreEl.textContent = "0";
+      comboBadgeEl.textContent = "COMBO: 0 (x1.0)";
+      resultBanner.classList.add("hidden");
+      gameCard.classList.remove("fever-active");
+
+      planetBtn.disabled = false;
+      planetLabel.textContent = "TAP!!";
+      startBtn.disabled = true;
+      startBtn.textContent = "MINING IN PROGRESS...";
+
+      const startTime = performance.now();
+      timerInterval = setInterval(() => {
+        const elapsed = (performance.now() - startTime) / 1000;
+        timeLeft = Math.max(0, GAME_DURATION - elapsed);
+        timerDisplayEl.innerHTML = `${timeLeft.toFixed(1)}<span class="text-xs font-normal text-slate-400 ml-0.5">s</span>`;
+
+        // 残り3秒で警告色
+        if (timeLeft <= 3.0) {
+          timerDisplayEl.classList.replace("text-cyan-400", "text-rose-400");
+        } else {
+          timerDisplayEl.classList.replace("text-rose-400", "text-cyan-400");
+        }
+
+        if (timeLeft <= 0) {
+          finishGame();
+        }
+      }, 50);
+    });
+
+    // 惑星クリック（連打）処理
+    planetBtn.addEventListener("pointerdown", (e) => {
+      if (!isPlaying) return;
+
+      const now = performance.now();
+      // 0.35秒以内の連続タップでコンボ継続
+      if (now - lastClickTime < 350) {
+        combo++;
+      } else {
+        combo = 1;
+      }
+      lastClickTime = now;
+
+      // コンボ倍率計算（最大 x3.0 フィーバー）
+      const multiplier = Math.min(3.0, 1 + Math.floor(combo / 10) * 0.5);
+      const earned = Math.round(10 * multiplier);
+      score += earned;
+
+      // UI更新
+      currentScoreEl.textContent = score.toLocaleString();
+      comboBadgeEl.textContent = `COMBO: ${combo} (x${multiplier.toFixed(1)})`;
+
+      if (multiplier >= 2.5) {
+        gameCard.classList.add("fever-active");
+        comboBadgeEl.classList.replace("text-cyan-300", "text-amber-300");
+      } else {
+        gameCard.classList.remove("fever-active");
+        comboBadgeEl.classList.replace("text-amber-300", "text-cyan-300");
+      }
+
+      // クリック位置に獲得ポイントのポップアップエフェクト表示
+      spawnFloatingText(e.clientX, e.clientY, `+${earned}`);
+    });
+
+    // ポップアップ数値生成
+    function spawnFloatingText(x, y, text) {
+      const el = document.createElement("div");
+      el.className = "floating-plus text-lg sm:text-xl";
+      el.textContent = text;
+      // ランダムに少し左右に散らす
+      const offsetX = (Math.random() - 0.5) * 30;
+      el.style.left = `${x + offsetX}px`;
+      el.style.top = `${y - 10}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 650);
+    }
+
+    // ゲーム終了＆ハイスコア判定・保存
+    async function finishGame() {
+      clearInterval(timerInterval);
+      isPlaying = false;
+      planetBtn.disabled = true;
+      planetLabel.textContent = "TIME UP!";
+      gameCard.classList.remove("fever-active");
+      startBtn.disabled = false;
+      startBtn.textContent = "PLAY AGAIN";
+
+      resultBanner.classList.remove("hidden");
+
+      if (score > myBestScore) {
+        myBestScore = score;
+        myBestScoreEl.textContent = myBestScore.toLocaleString();
+        resultMessage.textContent = `🎉 NEW RECORD! 自己ベスト更新 (${score.toLocaleString()} PT) を保存しました！`;
+        await saveBestScore(score);
+      } else {
+        resultMessage.textContent = `ミッション完了！獲得スコア: ${score.toLocaleString()} PT（自己ベスト: ${myBestScore.toLocaleString()} PT）`;
+      }
+    }
+  </script>
+</body>
+</html>
